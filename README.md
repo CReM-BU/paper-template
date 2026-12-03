@@ -4,7 +4,7 @@
   Keep the eight section headings as they are — the org index is built from them.
 -->
 
-# <Paper short name, e.g. Alysandratos_2021_iAEC2s>
+# <Paper short name, e.g. FirstAuthor_Year_CellType>
 
 Analysis code for:
 
