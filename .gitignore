@@ -1,0 +1,48 @@
+# ---- Data objects: these belong in GEO or Zenodo, never in git -------------
+# Git keeps every version forever, so one committed .rds is paid for by every
+# future clone. If you need to share an object, put it on Zenodo and link it.
+*.rds
+*.Rds
+*.RData
+*.rda
+*.h5
+*.h5ad
+*.h5seurat
+*.loom
+*.mtx
+*.mtx.gz
+*.bam
+*.bai
+*.fastq
+*.fastq.gz
+*.fq.gz
+data/*
+!data/README.md
+!data/.gitkeep
+
+# ---- Rendered outputs -----------------------------------------------------
+# Keep final publication figures if you want them browsable; drop scratch ones.
+*.pdf.tmp
+Rplots.pdf
+
+# ---- R --------------------------------------------------------------------
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+renv/library/
+renv/staging/
+
+# ---- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+env/
+
+# ---- OS / editor ----------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

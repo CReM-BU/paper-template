@@ -1,0 +1,53 @@
+# Fails the build if a paper repo is missing the pieces that make it usable.
+# Cheap insurance: catches the "we'll add the accession later" repo that then
+# gets cited in print without one.
+name: Validate repository metadata
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    # The template repo itself is meant to contain placeholders, so skip it
+    # there rather than leaving a permanently red check on the template.
+    if: github.repository != 'CReM-BU/paper-template'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Required README sections
+        run: |
+          missing=0
+          for s in "CReM Project ID" "Data availability" "Figure-to-code map" \
+                   "Environment" "How to reproduce" "How to cite"; do
+            grep -qF "$s" README.md || { echo "::error::README.md is missing section: $s"; missing=1; }
+          done
+          exit $missing
+
+      - name: No unfilled placeholders
+        run: |
+          if grep -nE '<[A-Z][A-Za-z ./#-]+>' README.md; then
+            echo "::error::README.md still contains <PLACEHOLDER> text (lines above)"
+            exit 1
+          fi
+
+      - name: No data files committed
+        run: |
+          if git ls-files | grep -iE '\.(rds|rdata|h5|h5ad|h5seurat|loom|bam|fastq(\.gz)?)$'; then
+            echo "::error::Data objects are committed. Move them to GEO or Zenodo."
+            exit 1
+          fi
+
+      - name: Repository size
+        run: |
+          kb=$(du -sk .git | cut -f1)
+          echo "git history: ${kb} KB"
+          [ "$kb" -lt 102400 ] || { echo "::error::.git exceeds 100 MB"; exit 1; }
+
+      - name: CITATION.cff is valid
+        run: |
+          pip install --quiet cffconvert
+          cffconvert --validate
