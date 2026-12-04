@@ -1,3 +1,6 @@
+# GENERATED from paper.yml by scripts/build_readme.py in repos created from this
+# template. Do not edit by hand there; edit paper.yml instead.
+#
 # GitHub reads this file and renders a "Cite this repository" button in the
 # sidebar. It is also what the org index script reads to build the paper table,
 # so keep the field names exactly as they are.

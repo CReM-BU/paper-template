@@ -7,6 +7,9 @@ labels: setup
 
 Work through this before the manuscript is submitted, not after acceptance.
 
+Items marked **(auto)** are filled in by the build from `paper.yml` and the code.
+Check the status line at the top of the README instead of ticking them by hand.
+
 ### Identity
 - [ ] Repo named `Author_Year_Topic` (e.g. `Alysandratos_2021_iAEC2s`)
 - [ ] Repo description filled in (one sentence, shows in search results)
@@ -14,12 +17,20 @@ Work through this before the manuscript is submitted, not after acceptance.
 - [ ] License file present
 - [ ] Homepage field set to the paper DOI
 
+### paper.yml (the only metadata typed by hand)
+- [ ] CReM Project ID(s) and contacts (set by the Core when the repo is created)
+- [ ] GEO/SRA/PRIDE accession added as soon as the data are deposited
+- [ ] `doi` added when the preprint or paper has one
+- [ ] `archive_doi` added after the Zenodo release
+
 ### README
-- [ ] Paper title, authors, journal, DOI, PMID
-- [ ] CReM Project ID(s) listed
-- [ ] GEO/SRA accession listed and the link resolves
-- [ ] Figure-to-code table complete — every manuscript panel has a row
-- [ ] Environment section names R/Python version and key package versions
+- **(auto)** Paper title, authors, journal, DOI, PMID
+- **(auto)** CReM Project ID(s) listed
+- **(auto)** Accession listed, with its release status
+- **(auto)** Figure-to-code table, from `figures/`
+- **(auto)** Environment section, from `renv.lock` or `environment.yml`
+- [ ] Every manuscript panel has a script under `figures/figureN/`
+- [ ] Each figure script has a `# Produces: ...` comment near the top
 - [ ] `renv.lock` (or `environment.yml`) committed
 
 ### Hygiene
@@ -28,8 +39,8 @@ Work through this before the manuscript is submitted, not after acceptance.
 - [ ] Scripts run from a clean clone with only the documented downloads
 
 ### Publication
-- [ ] `CITATION.cff` filled in and validating
+- **(auto)** `CITATION.cff` filled in and validating
+- [ ] "Data and code availability" paragraph copied from README section 2 into the manuscript
 - [ ] Zenodo integration enabled for this repo
 - [ ] GitHub release cut at the accepted version → Zenodo DOI minted
-- [ ] Zenodo DOI added to the README and to the paper's data availability statement
 - [ ] Repo added to the org profile index
