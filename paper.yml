@@ -1,0 +1,43 @@
+# paper.yml
+# Filled in by the Bioinformatics Core at project start.
+# Everything else in the README is generated from this file and from the code.
+# Leave a field empty if you do not have it yet. The README will say what is missing.
+
+# Short name for the repo heading: FirstAuthor_Year_CellType
+short_name:
+
+# Paper DOI, once it exists (preprint DOI is fine until the paper is out).
+# Authors, journal, pages, year and PMID are fetched from this.
+doi:
+
+# CReM Bioinformatics Core project key(s), format YY_MM_DD_name.
+# Either a bare key, or with the details shown in README section 1:
+#   - id: 26_01_15_name
+#     dataset: scRNA-seq of iPSC-derived pericytes
+#     contact: who submitted it        (defaults to the analysis contact)
+crem_project_ids:
+  -
+
+# Data accessions (GEO GSE, SRA PRJNA, ProteomeXchange PXD, ...).
+# Zenodo records go here too, as their DOI (10.5281/zenodo.1234567).
+# Either a bare accession, or with a description used in the table and the availability statement:
+#   - id: GSE123456
+#     description: bulk RNA-seq
+accessions:
+  -
+
+# Who to ask.
+contacts:
+  analysis:
+    name:
+    email:
+  corresponding:
+    name:
+    email:
+
+# Optional
+shiny_url:
+archive_doi:             # Zenodo DOI of the archived code release
+keywords: []             # for CITATION.cff; empty = single-cell, RNA-seq, reproducible-research
+expected_runtime:        # e.g. "about 2 h on 16 cores, 64 GB RAM"
+key_packages: []         # packages to highlight from renv.lock; empty = sensible defaults

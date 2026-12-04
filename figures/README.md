@@ -19,4 +19,10 @@ Conventions:
   needs from `data/` and writing its output next to itself.
 - Keep the supplementary figures in `figureS*/` so the numbering stays readable.
 
-Update the figure-to-code table in the top-level `README.md` whenever you add one.
+The figure-to-code table in the top-level `README.md` is built from this folder on
+every push, so there is nothing to update by hand. Two things make the table useful:
+
+- The panel label comes from the file name: `figure3B_dotplot.R` becomes "Fig 3B",
+  `figure1A-C_umap.R` becomes "Fig 1A-C".
+- The "Produces" column comes from a comment near the top of the script, for example
+  `# Produces: UMAP of all cells colored by cluster`. Without it, the file name is used.
