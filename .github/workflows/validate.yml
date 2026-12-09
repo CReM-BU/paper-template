@@ -1,6 +1,7 @@
 # 1) Rebuilds the generated parts of README.md and CITATION.cff from paper.yml
 #    and from the code itself (figures/, code/, renv.lock).
-# 2) Fails the build if a paper repo is missing the pieces that make it usable.
+# 2) Fails the build if a paper repo is missing the pieces that make it usable
+#    (only once paper.yml says stage: submission; before that, it lists them).
 #    Cheap insurance: catches the "we'll add the accession later" repo that then
 #    gets cited in print without one.
 name: Build and validate repository metadata
@@ -61,11 +62,22 @@ jobs:
           done
           exit $missing
 
+      # stage: draft in paper.yml -> reminders only; stage: submission -> errors.
+      - name: Read paper stage
+        id: stage
+        run: |
+          stage=$(python -c "import yaml; print(((yaml.safe_load(open('paper.yml')) or {}).get('stage') or 'draft'))")
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+          echo "Paper stage: $stage"
+
       - name: No unfilled placeholders
         run: |
           if grep -nE '<[A-Z][A-Za-z ./#-]+>' README.md; then
-            echo "::error::README.md still contains <PLACEHOLDER> text (lines above)"
-            exit 1
+            if [ "${{ steps.stage.outputs.stage }}" = "submission" ]; then
+              echo "::error::README.md still contains <PLACEHOLDER> text (lines above)"
+              exit 1
+            fi
+            echo "::warning::README.md still contains <PLACEHOLDER> text (fine while stage is draft)"
           fi
 
       - name: No data files committed
@@ -87,8 +99,9 @@ jobs:
           cffconvert --validate
 
       # ---- completeness (new) ------------------------------------------------
-      # Fails if the project ID, accession, contacts, environment file or figure
-      # scripts are missing. A missing DOI is a warning, because it does not exist
-      # before publication; add --require-doi to make it an error.
+      # At stage: submission, fails if the project ID, accession, contacts,
+      # software versions or figure scripts are missing. At stage: draft the same
+      # gaps are shown as warnings. A missing DOI is always a warning, because it
+      # does not exist before publication; add --require-doi to make it an error.
       - name: Paper metadata is complete
         run: python scripts/build_readme.py --check

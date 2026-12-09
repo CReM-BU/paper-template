@@ -6,9 +6,12 @@ The README keeps its eight section headings. Only the text between
 
 Read from the repository:
   paper.yml          the few fields a person (normally the Core) types
-  figures/<name>/    one folder per figure, one script per panel
+  "# Panel:" tags    in any script, e.g.  # Panel: 3B | Marker dot plot
+                     (one script can make many panels; see figures/README.md)
+  figures/<name>/    one folder per figure, one script per panel (optional layout)
   code/NN_<stage>/   upstream pipeline stages
   renv.lock, environment.yml, requirements.txt, .python-version
+  sessionInfo*.txt   written by scripts/save_session.R or save_session.py
 
 Fetched from public services:
   Crossref   title, authors, journal, year, pages from the DOI
@@ -23,6 +26,8 @@ Usage:
   python scripts/build_readme.py              build README.md and CITATION.cff
   python scripts/build_readme.py --offline    build without any network call
   python scripts/build_readme.py --check      write nothing; exit 1 if required metadata is missing
+                                              (only when paper.yml has stage: submission;
+                                              in stage: draft, gaps are warnings)
   add --require-doi to treat a missing DOI as an error (default: warning)
 """
 from __future__ import annotations
@@ -46,7 +51,10 @@ USER_AGENT = "CReM-paper-template/1.0 (https://github.com/CReM-BU/paper-template
 DEFAULT_KEY_PACKAGES = [
     "Seurat", "SeuratObject", "Signac", "DESeq2", "edgeR", "limma", "harmony",
     "monocle3", "clusterProfiler", "ComplexHeatmap", "scanpy", "anndata", "scvi-tools",
+    "ArchR", "MAST", "fgsea", "msigdbr", "ShinyCell", "scenicplus", "pycisTopic", "scTOP",
 ]
+SKIP_DIRS = {".git", "data", "scripts", "env", "renv", ".github", "node_modules", "__pycache__"}
+STAGES = ("draft", "submission")
 DEFAULT_KEYWORDS = ["single-cell", "RNA-seq", "reproducible-research"]
 DEFAULT_PURPOSE = {
     "preprocessing": "CellRanger / alignment configuration",
@@ -225,19 +233,83 @@ def script_purpose(path: Path) -> str:
     return ""
 
 
+PANEL_TAG_RE = re.compile(
+    r"""^\s*"?\s*(?:#'?|//|--|%)\s*Panels?\s*:\s*(.+?)\s*(?:\\n)?"?,?\s*$""", re.I)
+PANEL_ID_RE = re.compile(r"(?i)^(?:fig(?:ure)?\.?\s*)?(S?\d+)([A-Za-z]{0,2}(?:\s*-\s*[A-Za-z]{1,2})?)?$")
+
+
+def panel_sort_key(label: str):
+    """'Fig 3B' < 'Fig 3J' < 'Fig 10A' < 'Fig S1A'."""
+    m = re.match(r"Fig (S?)(\d+)(.*)$", label)
+    if not m:
+        return (2, 0, label)
+    return (1 if m.group(1) else 0, int(m.group(2)), m.group(3))
+
+
+def iter_scripts(repo: Path):
+    for f in sorted(repo.rglob("*")):
+        rel = f.relative_to(repo).parts
+        if (f.is_file() and f.suffix in SCRIPT_EXT and not (set(rel[:-1]) & SKIP_DIRS)
+                and not f.name.startswith("_template")):
+            yield f
+
+
+def read_panel_tags(repo: Path):
+    """Rows from '# Panel: 3B, 3C | what it shows' comments anywhere in a script.
+    Returns (rows, tagged_files, bad_tags)."""
+    rows, tagged, bad = [], set(), []
+    for f in iter_scripts(repo):
+        try:
+            lines = f.read_text(errors="ignore").splitlines()
+        except Exception:
+            continue
+        rel = f.relative_to(repo).as_posix()
+        for n, line in enumerate(lines, 1):
+            m = PANEL_TAG_RE.match(line)
+            if not m:
+                continue
+            spec, _, desc = m.group(1).partition("|")
+            labels = []
+            for part in re.split(r"[,;]", spec):
+                part = part.strip()
+                if not part:
+                    continue
+                pm = PANEL_ID_RE.match(part)
+                if pm:
+                    letters = re.sub(r"\s+", "", (pm.group(2) or "")).upper()
+                    labels.append(f"Fig {pm.group(1).upper()}{letters}")
+                else:
+                    bad.append(f"`{rel}` line {n}: `{part}`")
+            for label in labels:
+                rows.append([label, f"`{rel}`", cell(desc.strip())])
+            if labels:
+                tagged.add(f)
+    return rows, tagged, bad
+
+
 def read_figures(repo: Path):
-    """One row per script, following figures/figureN/figureNA_what.R. Returns (markdown, n_scripts, empty_dirs)."""
+    """Figure-to-code rows from '# Panel:' tags in any script, plus one row per script
+    under figures/figureN/ that has no tag. Returns (markdown, n_rows, empty_dirs, bad_tags)."""
+    tag_rows, tagged, bad = read_panel_tags(repo)
+    file_rows, empty = read_figure_files(repo, tagged)
+    rows = sorted(tag_rows + file_rows, key=lambda r: (panel_sort_key(r[0]), r[1]))
+    n = sum(r[1] != "*no script yet*" for r in rows)
+    return (table(["Figure", "Script", "Produces"], rows) if rows else ""), n, empty, bad
+
+
+def read_figure_files(repo: Path, skip: set):
+    """One row per script, following figures/figureN/figureNA_what.R. Returns (rows, empty_dirs)."""
     root = repo / "figures"
     if not root.is_dir():
-        return "", 0, []
+        return [], []
     dirs = [d for d in root.iterdir() if d.is_dir() and not d.name.startswith(".")]
     dirs.sort(key=lambda d: (bool(re.match(r"(?i)fig(ure)?_?s", d.name)), natural_key(d.name)))
     rows, empty = [], []
     for d in dirs:
         dir_label = re.sub(r"(?i)^fig(ure)?_?", "Fig ", d.name)
-        scripts = sorted((f for f in d.rglob("*") if f.is_file() and f.suffix in SCRIPT_EXT),
-                         key=lambda f: natural_key(f.name))
-        if not scripts:
+        all_scripts = [f for f in d.rglob("*") if f.is_file() and f.suffix in SCRIPT_EXT]
+        scripts = sorted((f for f in all_scripts if f not in skip), key=lambda f: natural_key(f.name))
+        if not all_scripts:
             empty.append(d.name)
             rows.append([dir_label, "*no script yet*", ""])
             continue
@@ -249,7 +321,7 @@ def read_figures(repo: Path):
             else:
                 label, fallback = dir_label, f.stem.replace("_", " ")
             rows.append([label, f"`{f.relative_to(repo).as_posix()}`", cell(script_purpose(f) or fallback)])
-    return (table(["Figure", "Script", "Produces"], rows) if rows else ""), sum(r[1] != "*no script yet*" for r in rows), empty
+    return rows, empty
 
 
 def read_pipeline(repo: Path) -> str:
@@ -303,19 +375,49 @@ def read_environment(repo: Path, key_packages: list[str]):
     pyv = repo / ".python-version"
     if pyv.exists() and not py_version:
         py_version = pyv.read_text().strip()
-    if (repo / "sessionInfo.txt").exists():
-        files.append("sessionInfo.txt")
+    # sessionInfo files written by scripts/save_session.R / save_session.py (or pasted by hand)
+    r_versions, py_versions, seen = set(), set(), {n.lower() for n, _ in key}
+    for f in sorted(repo.rglob("sessionInfo*.txt")):
+        if set(f.relative_to(repo).parts[:-1]) & {".git", "data"}:
+            continue
+        files.append(f.relative_to(repo).as_posix())
+        rv, pv, pkgs = parse_session_file(f)
+        if rv:
+            r_versions.add(rv)
+        if pv:
+            py_versions.add(pv)
+        for n, v in pkgs:
+            if n.lower() in wanted and n.lower() not in seen:
+                key.append((n, v))
+                seen.add(n.lower())
+    if r_versions and not r_version:
+        r_version = ", ".join(sorted(r_versions))
+    if py_versions and not py_version:
+        py_version = ", ".join(sorted(py_versions))
     if not files:
-        return ("*No environment file committed yet.* Run `renv::snapshot()` and commit `renv.lock` "
-                "(or commit `environment.yml`)."), False
+        return ("*No environment recorded yet.* Add `save_session(\"<script name>\")` at the end of each "
+                "analysis script (see `scripts/save_session.R`), or commit `renv.lock` / `environment.yml`."), False
+    key.sort(key=lambda kv: kv[0].lower())
     langs = [f"R `{r_version}`" if r_version else "", f"Python `{py_version}`" if py_version else ""]
     lines = []
     if any(langs):
         lines.append("- " + " / ".join(x for x in langs if x))
     if key:
         lines.append("- Key packages: " + ", ".join(f"{n} `{v}`" for n, v in key))
-    lines.append("- Full environment: " + ", ".join(f"[`{f}`]({f})" for f in files))
+    lines.append("- Recorded environment: " + ", ".join(f"[`{f}`]({f})" for f in files))
     return "\n".join(lines), True
+
+
+def parse_session_file(path: Path):
+    """R sessionInfo() output or save_session.py output -> (R version, Python version, [(pkg, version)])."""
+    text = path.read_text(errors="ignore")
+    m = re.search(r"R version (\d+\.\d+\.\d+)", text)
+    r_version = m.group(1) if m else ""
+    m = re.search(r"^Python (\d+\.\d+\.\d+)", text, re.M)
+    py_version = m.group(1) if m else ""
+    pkgs = re.findall(r"(?<![\w.])([A-Za-z][A-Za-z0-9.]*)_(\d+(?:[.-]\d+)+)", text)       # R: Seurat_5.5.1
+    pkgs += re.findall(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==(\S+)", text, re.M)                # Python: scanpy==1.10.1
+    return r_version, py_version, pkgs
 
 
 # ---------------------------------------------------------------- renderers
@@ -458,7 +560,11 @@ def main() -> int:
     repo_name = url.rstrip("/").split("/")[-1] if url else repo.name
     short_name = clean(meta.get("short_name")) or repo_name
 
-    missing: list[str] = []     # a person needs to act; fails --check
+    stage = (clean(meta.get("stage")) or "draft").lower()
+    if stage not in STAGES:
+        print(f"::warning::paper.yml stage `{stage}` not recognized; using `draft` (use draft or submission)")
+        stage = "draft"
+    missing: list[str] = []     # a person needs to act; fails --check at stage: submission
     warnings: list[str] = []    # shown, does not fail
     sections: dict[str, str] = {}
 
@@ -555,14 +661,19 @@ def main() -> int:
     sections["shiny"] = f"- {shiny}" if shiny else "*No interactive app for this paper.*"
 
     # ---- 4. figure-to-code map (read from the folders)
-    figs, n_scripts, empty_dirs = read_figures(repo)
+    figs, n_scripts, empty_dirs, bad_tags = read_figures(repo)
+    if bad_tags:
+        warnings.append("`# Panel:` tags not understood (use e.g. `# Panel: 3B` or `# Panel: S4E`): "
+                        + "; ".join(bad_tags))
     if n_scripts:
         sections["figures"] = figs
         if empty_dirs:
             warnings.append("figure folders with no script: " + ", ".join(empty_dirs))
     else:
-        missing.append("no figure scripts under `figures/` (one folder per figure, one script per panel)")
-        sections["figures"] = "*No figure scripts yet.* Add them under `figures/figureN/` and this table fills itself in."
+        missing.append("no figure scripts found: add a `# Panel: 3B | what it shows` line to the script "
+                       "that makes each panel")
+        sections["figures"] = ("*No figure scripts yet.* Add a line like `# Panel: 3B | Marker dot plot` "
+                               "to the script that makes each panel, and this table fills itself in.")
     pipeline = read_pipeline(repo)
     if pipeline:
         sections["pipeline"] = pipeline
@@ -571,7 +682,7 @@ def main() -> int:
     env, has_env = read_environment(repo, availability_list(meta.get("key_packages")))
     sections["environment"] = env
     if not has_env:
-        missing.append("no `renv.lock` or `environment.yml` committed")
+        missing.append("no software versions recorded (`save_session()` output, `renv.lock` or `environment.yml`)")
 
     # ---- 6. how to reproduce
     runtime = clean(meta.get("expected_runtime"))
@@ -602,7 +713,9 @@ def main() -> int:
                            "the DOI), then add it as `archive_doi` in `paper.yml`.*")
 
     # ---- status line
-    if missing:
+    if missing and stage == "draft":
+        sections["status"] = ("> **Draft.** To add before submission: " + "; ".join(missing) + ".")
+    elif missing:
         sections["status"] = "> **Metadata incomplete.** Still needed: " + "; ".join(missing) + "."
     elif warnings:
         sections["status"] = "> **Metadata complete so far.** Pending: " + "; ".join(warnings) + "."
@@ -610,18 +723,22 @@ def main() -> int:
         sections["status"] = "> **Metadata complete.**"
 
     # ---- report
-    report = ["## Paper metadata", ""]
+    report = ["## Paper metadata", "", f"Stage: **{stage}**", ""]
     report += (["Missing:"] + [f"- {m}" for m in missing]) if missing else ["All required metadata present."]
     if warnings:
         report += ["", "Pending:"] + [f"- {w}" for w in warnings]
 
     if args.check:
+        level = "error" if stage == "submission" else "warning"
         for m in missing:
-            print(f"::error::paper metadata missing: {m}")
+            print(f"::{level}::paper metadata missing: {m}")
         for w in warnings:
             print(f"::warning::paper metadata pending: {w}")
+        if missing and stage == "draft":
+            report += ["", "Stage is `draft`, so these do not fail the check. "
+                       "Set `stage: submission` in paper.yml when the paper is submitted."]
         print("\n".join(report))
-        return 1 if missing else 0
+        return 1 if (missing and stage == "submission") else 0
 
     # ---- write
     no_marker = []

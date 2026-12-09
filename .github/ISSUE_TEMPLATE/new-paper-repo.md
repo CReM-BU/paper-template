@@ -5,6 +5,8 @@ title: "Set up <Author_Year_Topic> for publication"
 labels: setup
 ---
 
+New to this? Read `docs/GETTING_STARTED.md` first.
+
 Work through this before the manuscript is submitted, not after acceptance.
 
 Items marked **(auto)** are filled in by the build from `paper.yml` and the code.
@@ -27,11 +29,10 @@ Check the status line at the top of the README instead of ticking them by hand.
 - **(auto)** Paper title, authors, journal, DOI, PMID
 - **(auto)** CReM Project ID(s) listed
 - **(auto)** Accession listed, with its release status
-- **(auto)** Figure-to-code table, from `figures/`
-- **(auto)** Environment section, from `renv.lock` or `environment.yml`
-- [ ] Every manuscript panel has a script under `figures/figureN/`
-- [ ] Each figure script has a `# Produces: ...` comment near the top
-- [ ] `renv.lock` (or `environment.yml`) committed
+- **(auto)** Figure-to-code table, from `# Panel:` lines in your scripts
+- **(auto)** Environment section, from `save_session()` files (or `renv.lock` / `environment.yml`)
+- [ ] Every computational panel has a `# Panel: 3B | ...` line in the script that makes it
+- [ ] Every analysis script ends with `save_session("<name>")`, and the `env/` files are committed
 
 ### Hygiene
 - [ ] No `.rds`, `.h5ad`, `.RData` or FASTQ committed (`git count-objects -vH` under ~50 MB)
@@ -39,6 +40,7 @@ Check the status line at the top of the README instead of ticking them by hand.
 - [ ] Scripts run from a clean clone with only the documented downloads
 
 ### Publication
+- [ ] `stage: submission` set in `paper.yml` (the checks then turn any remaining gaps into errors)
 - **(auto)** `CITATION.cff` filled in and validating
 - [ ] "Data and code availability" paragraph copied from README section 2 into the manuscript
 - [ ] Zenodo integration enabled for this repo

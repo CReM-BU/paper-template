@@ -55,6 +55,11 @@ def render_paper_yml(d: dict) -> str:
 # Everything else in the README is generated from this file and from the code.
 # Leave a field empty if you do not have it yet. The README will say what is missing.
 
+# draft:      work in progress. Gaps in the README are shown as reminders, not errors.
+# submission: switch to this when the paper is submitted. The checks then fail
+#             until every required field and figure script is in place.
+stage: draft
+
 # Short name for the repo heading: FirstAuthor_Year_CellType
 short_name: {q(d['short_name'])}
 
@@ -92,7 +97,7 @@ shiny_url: {q(d['shiny_url'])}
 archive_doi:             # Zenodo DOI of the archived code release
 keywords: []             # for CITATION.cff; empty = single-cell, RNA-seq, reproducible-research
 expected_runtime:        # e.g. "about 2 h on 16 cores, 64 GB RAM"
-key_packages: []         # packages to highlight from renv.lock; empty = sensible defaults
+key_packages: []         # packages to highlight in the README; empty = sensible defaults
 """
     return "\n".join(line.rstrip() for line in text.splitlines()) + "\n"
 

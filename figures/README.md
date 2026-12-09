@@ -1,28 +1,46 @@
 # figures/
 
-One directory per manuscript figure. A reader who wants to know how Figure 3B
-was made should be able to find it without reading any other file.
+Scripts that make the manuscript panels.
+
+## Tag each panel (the only rule)
+
+Put one line in the script that makes a panel, saying which panel it is and what
+it shows:
+
+```r
+# Panel: 3B | Marker dot plot
+```
+
+The figure-to-code table in the top-level `README.md` is built from these lines on
+every push, so there is nothing else to update by hand.
+
+- One script can make many panels: add one `# Panel:` line per panel, or list
+  several on one line: `# Panel: 3G, 3H | scTOP alignment scores`.
+- Ranges and supplementary panels work too: `# Panel: 1A-C`, `# Panel: S4E`.
+- The tag can be anywhere in the script, in any folder (`figures/`, `code/`, a
+  notebook cell). Put it just above the code that draws the panel.
+- The same comment works in R, Python, shell and R Markdown (`#`), and in a
+  Jupyter notebook code cell.
+
+## Suggested layout (optional)
+
+You do not have to restructure your code. If you are starting fresh, this layout
+keeps things easy to find:
 
 ```
 figures/
-  figure1/
-    figure1A_umap.R
-    figure1B_dotplot.R
-  figure2/
-  figureS1/
+  fig3.R        # one script per figure, with a # Panel: line per panel
+  figS3.R
+  _template.R   # copy this to start a new figure script
 ```
 
-Conventions:
+The older one-script-per-panel layout still works without tags:
+`figures/figure3/figure3B_dotplot.R` becomes "Fig 3B", with the description taken
+from a `# Produces: ...` comment near the top.
 
-- Name the script after the panel it produces: `figure3B_<what it shows>.R`.
-- Each script should run standalone from the repository root, loading what it
-  needs from `data/` and writing its output next to itself.
-- Keep the supplementary figures in `figureS*/` so the numbering stays readable.
+## Record software versions
 
-The figure-to-code table in the top-level `README.md` is built from this folder on
-every push, so there is nothing to update by hand. Two things make the table useful:
-
-- The panel label comes from the file name: `figure3B_dotplot.R` becomes "Fig 3B",
-  `figure1A-C_umap.R` becomes "Fig 1A-C".
-- The "Produces" column comes from a comment near the top of the script, for example
-  `# Produces: UMAP of all cells colored by cluster`. Without it, the file name is used.
+End each script with `save_session("fig3")` (R, from `scripts/save_session.R`) or
+`save_session("fig3")` (Python, from `scripts/save_session.py`). It writes
+`env/sessionInfo_fig3.txt`, and the README's Environment section is built from those
+files. Commit them with the script.
