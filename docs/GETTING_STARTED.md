@@ -261,7 +261,7 @@ For the full publication list, open your repo's **Issues** tab → **New issue**
 | `rejected ... fetch first` / `Updates were rejected` | GitHub has changes you don't have yet. Pull first (section 5), then push again. |
 | A file has `<<<<<<<` and `>>>>>>>` lines after pulling | Two versions of the same lines changed (a "merge conflict"). Keep the lines you want, delete the marker lines, then commit. Ask for help if unsure. |
 | Red ❌: "Data objects are committed" | A data file was added. Ask the Core to help remove it from history; deleting the file alone isn't enough. |
-| Yellow ⚠️: "`# Panel:` tags not understood" | A `# Panel:` line has something other than a panel ID, e.g. `# Panel: UMAP`. Write `# Panel: 3B | UMAP`. |
+| Yellow ⚠️: "`# Panel:` tags not understood" | A `# Panel:` line has something other than a panel ID, e.g. `# Panel: UMAP`. Write `# Panel: 3B \| UMAP`. |
 | I edited the README and my text disappeared | You wrote between `AUTO:START` and `AUTO:END` markers, which are rebuilt on every push. Write outside them, or change `paper.yml` instead. |
 
 ---
