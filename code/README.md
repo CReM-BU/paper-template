@@ -11,3 +11,7 @@ code/
 
 Number new stages so the execution order is obvious from the directory listing.
 Anything that produces a specific manuscript panel belongs in `figures/`, not here.
+
+If a script in `code/` also makes a manuscript panel, add a `# Panel: 3B | ...` line
+above that plot (see `figures/README.md`) and it will appear in the figure table.
+End each script with `save_session("<name>")` so its package versions are recorded.

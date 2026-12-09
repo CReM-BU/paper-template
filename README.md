@@ -3,6 +3,7 @@
   Edit paper.yml, not the text between AUTO markers: that text is rewritten on every push.
   Text outside the markers is yours to edit.
   Keep the eight section headings as they are: the org index is built from them.
+  New to this template? Read docs/GETTING_STARTED.md.
 -->
 
 <!-- AUTO:title:START -->
